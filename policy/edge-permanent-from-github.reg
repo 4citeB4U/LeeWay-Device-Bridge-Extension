@@ -1,0 +1,13 @@
+Windows Registry Editor Version 5.00
+
+; Force Edge to install/update the LeeWay extension directly from this GitHub repository.
+; Applies to the current user; run as Administrator with HKLM blocks if required by policy.
+
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+; "1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Remove the old local-path registration so it cannot conflict:
+[-HKEY_CURRENT_USER\SOFTWARE\Microsoft\Edge\ExternalExtensions\gcpakplfhbidlbegfghlckjimmbnplpj]

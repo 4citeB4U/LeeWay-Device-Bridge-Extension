@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0">
+  <app appid="gcpakplfhbidlbegfghlckjimmbnplpj">
+    <updatecheck
+      codebase="https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/dist/leeway-device-bridge-v2.crx"
+      version="0.2.0" />
+  </app>
+</gupdate>
