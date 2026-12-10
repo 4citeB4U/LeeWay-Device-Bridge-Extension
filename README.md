@@ -19,6 +19,7 @@ Whoever holds that key controls the extension ID; keep it offline and backed up 
 |---|---|---|
 | Chrome, Edge, Brave, Vivaldi, Opera, Chromium | `policy/all-chromium-permanent-from-github.reg` (or the individual Chrome/Edge files) → `ExtensionInstallForcelist` | `updates.xml` → CRX at the raw URL |
 | Firefox | `firefox/policies.json` → `Extensions.Install` | XPI at the raw URL; see `firefox/INSTALL.md` |
+| Android | `android/leeway-device-bridge-android-v0.7.0-debug.apk` | Device Bridge app, not a browser extension — see `android/README.md` |
 | Safari / iOS | `safari/README.md` → macOS Xcode conversion + Apple signing | Source from this repo; signed app required |
 
 Only Chrome and Edge were installed on the build workstation; the other Chromium policy keys are
