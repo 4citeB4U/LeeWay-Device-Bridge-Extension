@@ -1,0 +1,37 @@
+{
+  "$schema": "../../contracts/apple-native-package.schema.json",
+  "schemaVersion": "1.0.0",
+  "packageId": "leeway.device.bridge.apple",
+  "platform": "ios",
+  "adapterId": "leeway.operator.ios",
+  "bundleIdentifier": "industries.leeway.devicebridge",
+  "artifact": {
+    "format": "ipa",
+    "fileName": "LeeWayDeviceBridge-unsigned.ipa",
+    "sha256": "87a126282487cbe9b03d4ac3fb03bd1eefb11433e166524ac8452ba6d8303ac3",
+    "version": "0.1.197",
+    "build": "197",
+    "signingState": "UNSIGNED_OWNER_CONTROLLED_SIGNING_REQUIRED"
+  },
+  "components": {
+    "deviceBridge": "INCLUDED",
+    "nativeMetalService": "INCLUDED",
+    "nativeCameraService": "INCLUDED",
+    "nativeCameraTransport": "INCLUDED",
+    "safariWebExtension": "INCLUDED_SOURCE_NOT_SIGNED",
+    "agentLeeRuntime": "RUNTIME_NOT_INSTALLED",
+    "formula": "EXTERNAL_AUTHORITY_REQUIRED",
+    "veritas": "EXTERNAL_AUTHORITY_REQUIRED",
+    "receipt": "EXTERNAL_AUTHORITY_REQUIRED"
+  },
+  "evidenceGates": [
+    "MACOS_SOURCE_BUILD",
+    "IPA_LAYOUT_AND_DIGEST",
+    "NATIVE_CAMERA_PERMISSION_AND_CAPTURE_SOURCE",
+    "NATIVE_CAMERA_AUTHENTICATED_TRANSPORT_SOURCE",
+    "OWNER_CONTROLLED_SIGNING_AND_INSTALL",
+    "PHYSICAL_METAL_READBACK",
+    "INDEPENDENT_RECEIPT_VERIFICATION"
+  ],
+  "sourceRevision": "ce275501be007c31c0c3c54b13e39dfc21ce6f71"
+}
