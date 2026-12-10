@@ -1,0 +1,34 @@
+Windows Registry Editor Version 5.00
+
+; One policy file for every Chromium-family browser that supports ExtensionInstallForcelist.
+; Each browser fetches its extension from this repository's updates.xml, so the extension is
+; restored from GitHub on any machine where these policies are applied.
+; HKCU blocks first. If a browser ignores them, enable the HKLM blocks as Administrator.
+
+; Chrome
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Edge
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Brave
+[HKEY_CURRENT_USER\SOFTWARE\Policies\BraveSoftware\Brave-Browser\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Vivaldi
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Vivaldi\Vivaldi\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Opera
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Opera Software\Opera Stable\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Chromium
+[HKEY_CURRENT_USER\SOFTWARE\Policies\Chromium\Chromium\ExtensionInstallForcelist]
+"1"="gcpakplfhbidlbegfghlckjimmbnplpj;https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/updates.xml"
+
+; Remove older local-path registrations so they cannot conflict:
+[-HKEY_CURRENT_USER\SOFTWARE\Google\Chrome\External Extensions\gcpakplfhbidlbegfghlckjimmbnplpj]
+[-HKEY_CURRENT_USER\SOFTWARE\Microsoft\Edge\ExternalExtensions\gcpakplfhbidlbegfghlckjimmbnplpj]

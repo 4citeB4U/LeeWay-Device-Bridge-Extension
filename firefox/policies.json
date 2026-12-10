@@ -1,0 +1,10 @@
+{
+  "policies": {
+    "Extensions": {
+      "Install": [
+        "https://raw.githubusercontent.com/4citeB4U/LeeWay-Device-Bridge-Extension/main/dist/leeway-device-bridge-v2-firefox.xpi"
+      ]
+    },
+    "ExtensionUpdate": true
+  }
+}

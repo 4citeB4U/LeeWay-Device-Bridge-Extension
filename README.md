@@ -13,6 +13,18 @@ Chrome and Edge. The extension is installed through browser enterprise policy po
 The private signing key (`leeway-device-bridge-v2.pem`) is **deliberately not in this repository**.
 Whoever holds that key controls the extension ID; keep it offline and backed up separately.
 
+## All-browser support
+
+| Browser | Mechanism in this repo | Recovery from GitHub |
+|---|---|---|
+| Chrome, Edge, Brave, Vivaldi, Opera, Chromium | `policy/all-chromium-permanent-from-github.reg` (or the individual Chrome/Edge files) → `ExtensionInstallForcelist` | `updates.xml` → CRX at the raw URL |
+| Firefox | `firefox/policies.json` → `Extensions.Install` | XPI at the raw URL; see `firefox/INSTALL.md` |
+| Safari / iOS | `safari/README.md` → macOS Xcode conversion + Apple signing | Source from this repo; signed app required |
+
+Only Chrome and Edge were installed on the build workstation; the other Chromium policy keys are
+prepared and harmless on machines where those browsers are absent. Safari cannot be built or
+installed from Windows.
+
 ## Install / restore on a new machine
 
 1. Run `policy/chrome-permanent-from-github.reg` and `policy/edge-permanent-from-github.reg` (HKCU first; HKLM blocks are available for administrator installs).
