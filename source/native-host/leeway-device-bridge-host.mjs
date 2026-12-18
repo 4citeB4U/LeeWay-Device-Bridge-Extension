@@ -6,16 +6,11 @@ WHY: Bind Chrome/Edge and other Chromium browsers to one owner-authenticated bri
 AUTHORITY: Adapter only; Runtime/Device Bridge remains authoritative.
 */
 import { randomUUID } from 'node:crypto';
+import { resolveNativeBridgeConfig } from './connection-config.mjs';
 
 const VERSION = 2;
 const MAX_FRAME = 1024 * 1024;
 const MAX_PENDING = 16;
-const gateway = process.env.LEEWAY_DEVICE_BRIDGE_GATEWAY_URL || 'http://127.0.0.1:8008/mcp';
-const ownerToken = process.env.LEEWAY_DEVICE_BRIDGE_OWNER_TOKEN || '';
-const deviceId = process.env.LEEWAY_NATIVE_DEVICE_ID || 'pc-primary';
-const ownerSubject = process.env.LEEWAY_OWNER_SUBJECT || '';
-const tenantId = process.env.LEEWAY_TENANT_ID || '';
-const browserInstanceId = process.env.LEEWAY_BROWSER_INSTANCE_ID || randomUUID();
 const pending = [];
 let session = null;
 let input = Buffer.alloc(0);
@@ -28,11 +23,10 @@ function writeMessage(value) {
 }
 
 async function bridgeCall(name, args) {
-  if (!/^https?:$/.test(new URL(gateway).protocol)) throw new Error('GATEWAY_URL_INVALID');
-  if (!ownerToken || ownerToken.length < 32) throw new Error('OWNER_TOKEN_UNAVAILABLE');
-  const response = await fetch(gateway, {
+  const config = resolveNativeBridgeConfig();
+  const response = await fetch(config.gatewayUrl, {
     method: 'POST',
-    headers: { authorization: `Bearer ${ownerToken}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${config.ownerToken}`, 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'tools/call', params: { name, arguments: args } }),
   });
   if (!response.ok) throw new Error(`GATEWAY_HTTP_${response.status}`);
@@ -41,12 +35,15 @@ async function bridgeCall(name, args) {
 
 async function hello(message) {
   if (message.version !== VERSION || message.type !== 'leeway.extension.hello') throw new Error('HELLO_INVALID');
-  const caps = await bridgeCall('bridge_capabilities', { deviceId });
+  const config = resolveNativeBridgeConfig();
+  const caps = await bridgeCall('bridge_capabilities', { deviceId: config.deviceId });
   const text = caps?.result?.content?.[0]?.text || '';
   const result = JSON.parse(text);
   if (result?.ok !== true || !result.capabilities?.some(x => x.name === 'device.info' && x.granted === true)) throw new Error('DEVICE_AUTHENTICATION_NOT_QUALIFIED');
   session = randomUUID();
-  writeMessage({ type: 'leeway.extension.hello-ack', version: VERSION, authenticated: true, sessionId: session, capabilities: ['page.excerpt.submit'], ownerSubject, tenantId, browserInstanceId, deviceId });
+  writeMessage({ type: 'leeway.extension.hello-ack', version: VERSION, authenticated: true, sessionId: session,
+    capabilities: ['page.excerpt.submit'], ownerSubject: config.ownerSubject, tenantId: config.tenantId,
+    browserInstanceId: config.browserInstanceId, deviceId: config.deviceId });
 }
 
 function excerpt(message) {
