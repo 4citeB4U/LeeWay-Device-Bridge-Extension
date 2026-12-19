@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE_BRIDGE.BROWSER_EXTENSION.PWA
+TAG: LEEWAY.BROWSER.PWA.INSTALL.V1
+WHAT = Installable browser projection and local capability diagnostics.
+WHY = Preserve mobile access without assuming extensions or a device-wide runtime.
+WHO = Creator-authorized Device Bridge contributors.
+WHERE = pwa/index.html
+WHEN = 2026-12-19
+HOW = Static secure-origin PWA; no credential collection, no silent permissions.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151e">
+<meta name="description" content="LeeWay Universal Browser Extension installation and browser capability diagnostics.">
+<title>LeeWay Universal Browser Extension</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon192.png">
+<link rel="apple-touch-icon" href="./icons/icon192.png">
+<link rel="stylesheet" href="./styles.css">
+<script src="./capability-health.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<main>
+<header><img src="./icons/icon192.png" alt="" width="44" height="44"><div><h1>LeeWay Universal<br>Browser Extension</h1><p>Browser projection · Device Bridge</p></div></header>
+<section class="connection" aria-labelledby="connection-title">
+<div class="state"><span class="status-dot"></span><h2 id="connection-title">Not connected</h2></div>
+<p id="browser">Checking current browser…</p>
+<p id="connection-message" role="status">No approved browser-to-Runtime transport is configured in this candidate.</p>
+<button type="button" id="connect">Check connection</button>
+</section>
+<div class="metrics">
+<div><span>Available domains</span><strong id="available">—</strong></div>
+<div><span>Need attention</span><strong id="attention">—</strong></div>
+<div><span>Identity authority</span><strong>Zitadel <small>Unverified</small></strong></div>
+<div><span>Transport</span><strong>Enrollment required</strong></div>
+</div>
+<section aria-labelledby="health"><h2 id="health" class="section-title">Capability health</h2><div class="grid" id="capabilities"></div><p class="legend">Green: authorized test · Amber: attention · Gray: not assessed</p></section>
+<section class="install" aria-labelledby="install-title"><h2 id="install-title">Install on this device</h2><p id="install-message" role="status">Checking installation support…</p><button type="button" id="install">Download PWA</button><details id="help"><summary>Browser installation & enrollment</summary><p id="instructions">Open the browser menu and choose Install app or Add to Home screen when available.</p><p>Installing the PWA gives this browser an app shortcut and local diagnostics. It cannot discover or silently install extensions in other browsers. A supported extension still requires browser approval and an enrolled transport.</p><a href="https://github.com/4citeB4U/LeeWay-Device-Bridge-Extension">Existing browser packages on GitHub</a></details></section>
+<footer>Powered by LeeWay Device Bridge<br><span>Release candidate · Independent production clearance pending</span></footer>
+</main></body></html>

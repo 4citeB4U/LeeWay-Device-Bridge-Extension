@@ -40,7 +40,14 @@ LICENSE = Existing repository terms; no new license asserted.
     awaiting.clear();
     try { was?.disconnect(); } catch { /* already closed */ }
   }
-  function status() { return { connected: Boolean(port && session), host: B.HOST, authority: 'NATIVE_HOST_ONLY', verified: Boolean(session), lifecycle: 'MV3_EVENT_DRIVEN_REHYDRATABLE' }; }
+  function status() {
+    let approvalActive = false;
+    if (approvalLease && authorityBinding && session) {
+      try { approvalActive = S.validateLease(approvalLease, authorityBinding); } catch { /* expired or mismatched lease */ }
+    }
+    return { connected: Boolean(port && session), host: B.HOST, authority: 'NATIVE_HOST_ONLY', verified: Boolean(session),
+      approvalActive, lifecycle: 'MV3_EVENT_DRIVEN_REHYDRATABLE' };
+  }
   api.runtime.onStartup?.addListener(() => { reset('WORKER_RESTARTED'); });
   api.runtime.onInstalled?.addListener(() => { approvalLease = null; B.call('storage.local.remove', 'browserApproval').catch(() => {}); });
   function connect() {
@@ -201,7 +208,7 @@ LICENSE = Existing repository terms; no new license asserted.
   });
   api.action.onClicked.addListener(async tab => {
     if (!tab?.id || !B.allowedPage(tab.url)) return;
-    try { await B.call('scripting.executeScript', { target: { tabId: tab.id }, files: ['browser-polyfill.js', 'content-courier.js', 'floating-tablet.js'] }); }
+    try { await B.call('scripting.executeScript', { target: { tabId: tab.id }, files: ['browser-polyfill.js', 'content-courier.js', 'capability-health.js', 'floating-tablet.js'] }); }
     catch (error) { console.warn('LeeWay extension injection denied:', String(error.message || error)); }
   });
   scope.LeewayExtensionBackground = { status, authorizedSender }; // inspection/logic tests, no runtime credential export

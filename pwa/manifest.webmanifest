@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "LeeWay Universal Browser Extension",
+  "short_name": "LeeWay Bridge",
+  "description": "Installable browser projection with local capability diagnostics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10151e",
+  "theme_color": "#10151e",
+  "icons": [
+    {"src":"./icons/icon192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./icons/icon512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ],
+  "_leeway_header": {
+    "region": "LEEWAY.DEVICE_BRIDGE.BROWSER_EXTENSION.PWA",
+    "tag": "LEEWAY.BROWSER.PWA.MANIFEST.V1",
+    "what": "Declare the standard PWA installation metadata.",
+    "why": "Support browser-managed installation without OS-dependent identifiers.",
+    "who": "Creator-authorized Device Bridge contributors.",
+    "where": "pwa/manifest.webmanifest",
+    "when": "2026-12-19",
+    "how": "Origin-relative start URL, scope and icons."
+  }
+}

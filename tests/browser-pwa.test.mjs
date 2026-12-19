@@ -1,0 +1,72 @@
+/*
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE_BRIDGE.BROWSER_EXTENSION.PWA
+TAG: LEEWAY.BROWSER.PWA.REGRESSION.V1
+WHAT = Regression-test browser capability and PWA packaging boundaries.
+WHY = Fail closed on unqualified APIs, absent permissions and unsafe shell contents.
+WHO = Creator-authorized Device Bridge contributors.
+WHERE = tests/browser-pwa.test.mjs
+WHEN = 2026-12-19
+HOW = Node built-in tests and isolated deterministic build execution.
+*/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const require=createRequire(import.meta.url);
+const health=require('../source/capability-health.js');
+const mock={navigator:{gpu:{},clipboard:{},mediaDevices:{getUserMedia(){throw Error('MUST_NOT_CALL')}}},crypto:{subtle:{}}};
+const row=(rows,id)=>rows.find(r=>r.id===id);
+test('exactly twelve independent domains with no false green',()=>{
+ const rows=health.inspect(mock);
+ assert.equal(rows.length,12);assert.equal(new Set(rows.map(r=>r.id)).size,12);
+ assert.equal(row(rows,'compute').state,'attention');assert.equal(row(rows,'skills').state,'unknown');
+ assert.ok(rows.every(r=>r.state!=='operational'));
+});
+test('authorized, exercised local action is required for green',()=>{
+ const evidence={operations:{authorized:true,tested:true}};
+ for(const session of [null,{connected:true,verified:false,approvalActive:true},{connected:true,verified:true,approvalActive:false}])assert.equal(row(health.inspect(mock,{extension:true,session,evidence}),'operations').state,'attention');
+ const session={connected:true,verified:true,approvalActive:true};
+ assert.equal(row(health.inspect(mock,{extension:true,session,evidence}),'operations').state,'operational');
+ assert.equal(row(health.inspect(mock,{extension:true,session,evidence:{operations:{authorized:true,tested:false}}}),'operations').state,'attention');
+});
+test('feature getter denied is not an exception or permission request',()=>{
+ const env={navigator:{get usb(){throw Error('denied')}}};
+ assert.equal(row(health.inspect(env),'hardware').state,'unknown');
+});
+test('browser detection identifies current hints only',()=>{
+ assert.deepEqual(health.detectBrowser({navigator:{userAgent:'Mozilla Android SamsungBrowser/27 Chrome/120'},isSecureContext:true}),{brand:'Samsung Internet',mobile:true,secure:true});
+ assert.equal(health.detectBrowser({navigator:{userAgent:'Firefox/122'}}).brand,'Firefox');
+});
+test('extension manifests preserve legacy ID, permission boundary and name',async()=>{
+ const manifests=await Promise.all(['manifest.json','manifest.firefox.json'].map(async p=>JSON.parse(await readFile(new URL('../source/'+p,import.meta.url)))));
+ for(const m of manifests){assert.equal(m.version,'0.2.0');assert.equal(m.action.default_title,'Open LeeWay Universal Browser Extension');assert.deepEqual(m.permissions,['activeTab','scripting','nativeMessaging','tabs','bookmarks','clipboardWrite','storage']);assert.equal(m.host_permissions,undefined);assert.equal(m.externally_connectable,undefined);}
+ assert.equal(manifests[1].browser_specific_settings.gecko.id,'device-bridge@leeway.industries');
+});
+test('all legacy browser actions still wired in the panel',async()=>{
+ const panel=await readFile(new URL('../source/floating-tablet.js',import.meta.url),'utf8');
+ for(const action of ['navigate','bookmark','capture_visible','read_selection','read_page','click_visible','read_element','scroll_viewport','open_tab'])assert.ok(panel.includes("'"+action+"'"),action);
+ for(const op of ['CONNECT','DISCONNECT','SHARE_SELECTION','APPROVE_BROWSER_SESSION','REVOKE_BROWSER_SESSION','STATUS'])assert.ok(panel.includes('LEEWAY_V2_'+op),op);
+ assert.ok(!panel.includes('LeeWay Agent Tablet'));
+});
+test('PWA build includes scope, manifest, valid PNG dimensions and revisioned cache',async()=>{
+ const target=await mkdtemp(join(tmpdir(),'leeway-pwa-'));
+ try{
+  execFileSync(process.execPath,[new URL('../scripts/build-pwa.mjs',import.meta.url).pathname,target]);
+  const manifest=JSON.parse(await readFile(join(target,'manifest.webmanifest')));
+  for(const key of ['id','start_url','scope'])assert.equal(manifest[key],'./');
+  assert.equal(manifest.display,'standalone');
+  for(const n of [192,512]){const bytes=await readFile(join(target,'icons','icon'+n+'.png'));assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);assert.equal(bytes.readUInt32BE(16),n);assert.equal(bytes.readUInt32BE(20),n);}
+  const sw=await readFile(join(target,'sw.js'),'utf8');
+  assert.ok(!sw.includes('__BUILD_HASH__'));assert.match(sw,/credentials:'omit'/);assert.match(sw,/permitted\.has\(event\.request\.url\)/);
+  assert.deepEqual(await readFile(join(target,'capability-health.js')),await readFile(new URL('../source/capability-health.js',import.meta.url)));
+ }finally{await rm(target,{recursive:true,force:true});}
+});
+test('PWA does not synthesize authentication or collect tokens',async()=>{
+ const app=await readFile(new URL('../pwa/app.js',import.meta.url),'utf8');
+ assert.match(app,/no approved remote OAuth\/delegation transport/);
+ assert.doesNotMatch(app,/localStorage|sessionStorage|postMessage\(|getUserMedia\(|getDisplayMedia\(|fetch\(/);
+});

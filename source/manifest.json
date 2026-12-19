@@ -6,7 +6,7 @@
   "description": "An owner-initiated browser interface to the existing LeeWay Device Bridge. Requires an enrolled native host.",
   "minimum_chrome_version": "116",
   "action": {
-    "default_title": "Open LeeWay Agent Tablet",
+    "default_title": "Open LeeWay Universal Browser Extension",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
