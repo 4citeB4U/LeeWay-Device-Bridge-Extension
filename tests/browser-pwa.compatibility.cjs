@@ -33,7 +33,8 @@ const server=http.createServer((req,res)=>{
  for(const [name,engine] of [['CHROMIUM',chromium],['FIREFOX',firefox],['WEBKIT',webkit]]){
   const browser=await engine.launch({headless:true});
   try{
-   const context=await browser.newContext({viewport:{width:390,height:844}});
+   const mobileEmulation=name==='CHROMIUM'||name==='WEBKIT';
+   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:mobileEmulation,hasTouch:mobileEmulation});
    const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(String(error)));
    await page.goto(origin+'/');
    await page.waitForFunction(()=>navigator.serviceWorker?.controller!==null,{timeout:10000});
