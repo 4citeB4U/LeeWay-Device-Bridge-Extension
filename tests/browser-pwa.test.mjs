@@ -15,7 +15,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {execFileSync} from 'node:child_process';
 const require=createRequire(import.meta.url);
 const health=require('../source/capability-health.js');
@@ -65,6 +65,17 @@ test('PWA build includes scope, manifest, valid PNG dimensions and revisioned ca
   assert.ok(!sw.includes('__BUILD_HASH__'));assert.match(sw,/credentials:'omit'/);assert.match(sw,/permitted\.has\(event\.request\.url\)/);
   assert.deepEqual(await readFile(join(target,'capability-health.js')),await readFile(new URL('../source/capability-health.js',import.meta.url)));
  }finally{await rm(target,{recursive:true,force:true});}
+});
+test('PWA build refuses source-tree output on every path separator',async()=>{
+ const script=fileURLToPath(new URL('../scripts/build-pwa.mjs',import.meta.url));
+ const root=join(dirname(script),'..');
+ const segments=['source','pwa'];
+ if(process.platform==='win32'||process.platform==='darwin')segments.push('SOURCE','PWA');
+ for(const segment of segments){
+  const target=join(root,segment,'.build-guard-'+process.pid);
+  try{assert.throws(()=>execFileSync(process.execPath,[script,target],{stdio:'pipe'}));}
+  finally{await rm(target,{recursive:true,force:true});}
+ }
 });
 test('PWA does not synthesize authentication or collect tokens',async()=>{
  const app=await readFile(new URL('../pwa/app.js',import.meta.url),'utf8');

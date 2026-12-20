@@ -11,12 +11,15 @@ HOW = Copy fixed source files to a caller-selected directory; hash content for c
 */
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {dirname,join,resolve,relative} from 'node:path';
+import {dirname,join,resolve,relative,sep,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const target=resolve(process.argv[2]||join(root,'build','pwa'));
 const check=relative(root,target);
-if(!check||check==='pwa'||check.startsWith('pwa/')||check==='source'||check.startsWith('source/'))throw Error('Refusing to overwrite source');
+const caseInsensitive=process.platform==='win32'||process.platform==='darwin';
+const normalizedCheck=caseInsensitive?check.toLowerCase():check;
+const inside=(parent)=>{const value=caseInsensitive?parent.toLowerCase():parent;return normalizedCheck===value||normalizedCheck.startsWith(value+sep);};
+if(!check||!isAbsolute(check)&&(inside('pwa')||inside('source')))throw Error('Refusing to overwrite source');
 await mkdir(target,{recursive:true});
 const files=['index.html','styles.css','app.js','manifest.webmanifest','icons/icon192.png','icons/icon512.png'];
 const hash=createHash('sha256');

@@ -23,4 +23,12 @@ The candidate has no new WebExtension permissions. The PWA build copies only pub
 4. Production: verified resource-specific Zitadel OAuth delegation (Zitadel is the only authority), scoped browser instance registration, authorized native and remote positive/negative tests, actual supported target browser enrollment, real Runtime receipt readback, independent Veritas PRE/POST and canonical Receipt Authority / Learning admission as applicable. No owner token in the page or service worker.
 5. Rollback: revert the candidate PR and redeploy the last approved Pages artifact; preserve signed extension artifacts and branch protections. Clearing cache or reinstalling cannot grant authority.
 
+## Cross-platform and browser status
+
+The source and PWA candidate workflows run Node regression/build checks on Ubuntu, Windows and macOS runners. The PWA compatibility test exercises Chromium, Firefox and WebKit rendering, manifest loading, disclosure interaction and fail-closed connection messaging. The Chromium-specific extension smoke test loads the real unpacked MV3 worker with a fixture transport; it does not qualify Firefox or Safari extension installation.
+
+Local execution observed on Windows NT `10.0.26300.0`, Node `v24.15.0`, Playwright `1.62.1`: Chromium build `1234`, Firefox build `1538`, WebKit build `2336`. Chromium and Firefox PWA cached fetch/reload passed. Playwright WebKit showed an activated service worker and cached root, but its offline emulation returned `TypeError: Load failed`; WebKit offline reload is **NOT_TESTED**. This is not Safari/iOS installation evidence.
+
+Chrome, Edge, Firefox and Safari store/enterprise distribution, signed packages, iOS/iPadOS installation, Android physical installation and enrolled-device execution remain separate **NOT_TESTED** gates. A Playwright engine result cannot be promoted into vendor browser extension or operating-system qualification.
+
 The canonical Veritas source README on 2026-12-19 recorded `HOLD — VERITAS SERVICE NOT YET LIVE`; Runtime health showed independent Veritas NOT_PROBED and device registry NO_REGISTERED_ADAPTERS. Those are distinct from the candidate's local browser tests. Never promote a source or CI pass to signed clearance.

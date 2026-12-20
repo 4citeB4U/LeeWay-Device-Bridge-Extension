@@ -23,40 +23,51 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Syntax and regression
+        shell: bash
         run: |
           for file in source/*.js pwa/*.js; do node --check "$file"; done
           node --test tests/browser-pwa.test.mjs
           if [ -f tests/extension-v2.test.mjs ]; then node --test tests/extension-v2.test.mjs; fi
       - name: Install pinned browser test dependency
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
-          npx --no-install playwright install --with-deps chromium
+          if [ "$RUNNER_OS" = "Linux" ]; then npx --no-install playwright install --with-deps chromium firefox webkit; else npx --no-install playwright install chromium firefox webkit; fi
       - name: Chromium mobile and unpacked extension smoke test
         env:
           LEEWAY_BROWSER_EVIDENCE_DIR: build/browser-evidence
         run: node tests/browser-pwa.browser.cjs
+      - name: Chromium Firefox and WebKit PWA compatibility
+        run: node tests/browser-pwa.compatibility.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: leeway-browser-render-evidence
+          name: leeway-browser-render-evidence-${{ matrix.os }}
           path: build/browser-evidence
           if-no-files-found: ignore
       - name: Build candidate
         run: node scripts/build-pwa.mjs build/pwa
       - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
         with:
           name: leeway-browser-pwa-candidate
           path: build/pwa
           if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
         with:
           path: build/pwa
   publish-candidate:
