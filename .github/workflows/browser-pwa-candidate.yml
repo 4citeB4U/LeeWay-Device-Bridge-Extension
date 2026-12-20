@@ -39,7 +39,15 @@ jobs:
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
           npx --no-install playwright install --with-deps chromium
       - name: Chromium mobile and unpacked extension smoke test
+        env:
+          LEEWAY_BROWSER_EVIDENCE_DIR: build/browser-evidence
         run: node tests/browser-pwa.browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leeway-browser-render-evidence
+          path: build/browser-evidence
+          if-no-files-found: ignore
       - name: Build candidate
         run: node scripts/build-pwa.mjs build/pwa
       - uses: actions/upload-artifact@v4
