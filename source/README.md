@@ -40,3 +40,11 @@ Run `node --test tests/extension-v2.test.mjs` at the repository root and validat
 ## Browser UI and capability evidence
 
 The browser projection now has a single Connect/Disconnect control and 12 capability domains. The operations and consent controls remain under Browser operations & diagnostics. API exposure is attention, not proof of permission or execution. A green Operations indicator requires an authenticated native host, current approval lease and a successfully returned local browser action. It is not a Veritas verdict. The PWA is a separate installable browser-local shell, not a remote OAuth client.
+
+## Online-first development and native-host boundary
+
+The Chromium extension is a browser client, but the current Device Bridge handshake remains a native-host-only adapter. It is **not yet a qualified remote OAuth/MCP client** and this repository does not currently provide a verified resource-specific OAuth credential/delegation provider. Do not represent the extension as remotely connected to Runtime or Agent Skills until that contract is implemented and qualified.
+
+The native host is optional. It no longer supplies a default loopback gateway, default `pc-primary` device identity, or implicit owner/tenant/browser identity. Its connection configuration must be explicitly provided by the existing authorized installation/runtime authority. An explicitly configured loopback endpoint remains available for an optional enrolled host; a remote endpoint must use HTTPS. Missing configuration fails closed before a gateway request is sent.
+
+The source CI workflow validates the portable configuration contract without connecting a physical device. It does not qualify native-host installation, OAuth delegation, remote MCP transport, browser UI behavior, or production execution.

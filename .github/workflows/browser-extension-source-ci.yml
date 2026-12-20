@@ -1,0 +1,37 @@
+name: Browser Extension Source CI
+
+on:
+  pull_request:
+    paths:
+      - "source/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "README.md"
+  push:
+    branches: [main]
+    paths:
+      - "source/**"
+      - "tests/**"
+      - ".github/workflows/**"
+      - "README.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate extension manifests
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('source/manifest.json','utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('source/manifest.firefox.json','utf8'))"
+      - name: Run native-host configuration regression tests
+        run: node --test tests/*.test.mjs
+      - name: Check patch whitespace
+        run: git diff --check
