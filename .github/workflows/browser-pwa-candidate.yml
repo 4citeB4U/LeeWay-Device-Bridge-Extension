@@ -1,0 +1,107 @@
+# LEEWAY HEADER — DO NOT REMOVE
+# REGION: LEEWAY.DEVICE_BRIDGE.BROWSER_EXTENSION.PWA
+# TAG: LEEWAY.BROWSER.PWA.CI.V1
+# WHAT: Build and test the browser projection candidate; optional Pages publication.
+# WHY: Make the installable shell independently inspectable without promoting production authority.
+# WHO: Creator-authorized Device Bridge contributors.
+# WHERE: .github/workflows/browser-pwa-candidate.yml
+# WHEN: 2026-12-19
+# HOW: Read-only CI for pull requests and protected manual Pages deployment from main.
+name: Universal Browser PWA Candidate
+on:
+  pull_request:
+  push:
+    branches: [paul/universal-browser-ui-pwa-20261219]
+  workflow_dispatch:
+    inputs:
+      publish_candidate:
+        description: Publish reviewed candidate shell only (not production authorization)
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and regression
+        shell: bash
+        run: |
+          for file in source/*.js pwa/*.js; do node --check "$file"; done
+          node --test tests/browser-pwa.test.mjs
+          if [ -f tests/extension-v2.test.mjs ]; then node --test tests/extension-v2.test.mjs; fi
+      - name: Install pinned browser test dependency
+        shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          if [ "$RUNNER_OS" = "Linux" ]; then npx --no-install playwright install --with-deps chromium firefox webkit; else npx --no-install playwright install chromium firefox webkit; fi
+      - name: Chromium mobile and unpacked extension smoke test
+        env:
+          LEEWAY_BROWSER_EVIDENCE_DIR: build/browser-evidence
+        run: node tests/browser-pwa.browser.cjs
+      - name: Chromium Firefox and WebKit PWA compatibility
+        run: node tests/browser-pwa.compatibility.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leeway-browser-render-evidence-${{ matrix.os }}
+          path: build/browser-evidence
+          if-no-files-found: ignore
+      - name: Build candidate
+        run: node scripts/build-pwa.mjs build/pwa
+      - name: Verify candidate artifact integrity
+        run: node scripts/verify-pwa-build.mjs build/pwa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leeway-pwa-integrity-${{ matrix.os }}
+          path: build/pwa/integrity.sha256.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: leeway-browser-pwa-candidate
+          path: build/pwa
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
+        with:
+          path: build/pwa
+  compare-platform-builds:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: leeway-pwa-integrity-*
+          path: build/platform-integrity
+      - name: Compare platform artifact integrity
+        run: node scripts/compare-pwa-integrity.mjs build/platform-integrity
+  publish-candidate:
+    needs: [test, compare-platform-builds]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed candidate shell
+        id: deployment
+        uses: actions/deploy-pages@v4

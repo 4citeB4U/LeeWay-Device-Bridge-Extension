@@ -1,4 +1,28 @@
-# LeeWay Sovereign Device Bridge — browser extension release
+# LeeWay Universal Browser Extension — Device Bridge browser projection
+
+<!--
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE_BRIDGE.BROWSER_EXTENSION
+TAG: LEEWAY.EXTENSION.DISTRIBUTION
+WHAT = Document existing release recovery and the installable browser projection candidate.
+WHY = Separate an installable PWA from signed, enrolled browser extensions.
+WHO = Creator-authorized Device Bridge contributors.
+WHERE = README.md
+WHEN = 2026-12-19
+HOW = Preserve signed distribution data and link the hosted candidate after deployment.
+-->
+
+## Browser projection / PWA candidate
+
+[Download PWA — GitHub Pages installation page](https://4citeb4u.github.io/LeeWay-Device-Bridge-Extension/)
+
+**Candidate, not production cleared.** The link becomes installable only after the protected Pages workflow publishes the tested source. Open it in the browser where you want the app installed and choose **Download PWA**; if an install prompt is not available, use the browser's Install app / Add to Home screen option.
+
+The PWA automatically detects the *current* browser's exposed capability domains. It does not enumerate installed browsers, install extensions without consent, collect credentials, or claim a remote Runtime session. The separate browser extension retains its enrolled native-host transport and existing actions. Remote OAuth/delegation and independent Veritas clearance are release gates.
+
+For developers: run `node --test tests/browser-pwa.test.mjs` and `node scripts/build-pwa.mjs`. See [candidate qualification](docs/browser-pwa-qualification.md).
+
+## Existing signed distribution
 
 This repository is the **recovery and update source** for the LeeWay Device Bridge extension used in
 Chrome and Edge. The extension is installed through browser enterprise policy pointed at
