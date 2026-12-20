@@ -16,8 +16,10 @@ const expectedPlatforms=['macos-latest','ubuntu-latest','windows-latest'];
 const found=[];
 for(const dir of await readdir(root,{withFileTypes:true})){
  if(!dir.isDirectory())continue;
+ const platform=expectedPlatforms.find(name=>dir.name===`leeway-pwa-integrity-${name}`);
+ if(!platform)continue;
  const file=join(root,dir.name,'integrity.sha256.json');
- try{found.push({platform:dir.name,manifest:JSON.parse(await readFile(file,'utf8'))});}catch{}
+ try{found.push({platform,manifest:JSON.parse(await readFile(file,'utf8'))});}catch{}
 }
 found.sort((a,b)=>a.platform.localeCompare(b.platform));
 if(JSON.stringify(found.map(x=>x.platform))!==JSON.stringify(expectedPlatforms))throw Error('PWA_PLATFORM_MANIFESTS_INCOMPLETE:'+found.map(x=>x.platform).join(','));
