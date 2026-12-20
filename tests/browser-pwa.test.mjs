@@ -70,7 +70,8 @@ test('PWA build includes scope, manifest, valid PNG dimensions and revisioned ca
   for(const n of [192,512]){const bytes=await readFile(join(target,'icons','icon'+n+'.png'));assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10]);assert.equal(bytes.readUInt32BE(16),n);assert.equal(bytes.readUInt32BE(20),n);}
   const sw=await readFile(join(target,'sw.js'),'utf8');
   assert.ok(!sw.includes('__BUILD_HASH__'));assert.match(sw,/credentials:'omit'/);assert.match(sw,/permitted\.has\(event\.request\.url\)/);
-  assert.deepEqual(await readFile(join(target,'capability-health.js')),await readFile(new URL('../source/capability-health.js',import.meta.url)));
+  assert.equal(await readFile(join(target,'capability-health.js'),'utf8'),(await readFile(new URL('../source/capability-health.js',import.meta.url),'utf8')).replace(/\r\n?/g,'\n'));
+  for(const file of ['index.html','styles.css','app.js','manifest.webmanifest','capability-health.js','sw.js'])assert.ok(!(await readFile(join(target,file))).includes(Buffer.from('\r\n')),file+' uses normalized LF');
  }finally{await rm(target,{recursive:true,force:true});await rm(repeat,{recursive:true,force:true});}
 });
 test('PWA artifact integrity rejects a changed built asset',async()=>{

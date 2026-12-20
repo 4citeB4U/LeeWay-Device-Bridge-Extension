@@ -63,6 +63,11 @@ jobs:
       - name: Verify candidate artifact integrity
         run: node scripts/verify-pwa-build.mjs build/pwa
       - uses: actions/upload-artifact@v4
+        with:
+          name: leeway-pwa-integrity-${{ matrix.os }}
+          path: build/pwa/integrity.sha256.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
           name: leeway-browser-pwa-candidate
@@ -72,8 +77,22 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
         with:
           path: build/pwa
-  publish-candidate:
+  compare-platform-builds:
     needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: leeway-pwa-integrity-*
+          path: build/platform-integrity
+      - name: Compare platform artifact integrity
+        run: node scripts/compare-pwa-integrity.mjs build/platform-integrity
+  publish-candidate:
+    needs: [test, compare-platform-builds]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_candidate
     runs-on: ubuntu-latest
     permissions:

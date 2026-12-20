@@ -23,10 +23,15 @@ if(!check||!isAbsolute(check)&&(inside('pwa')||inside('source')))throw Error('Re
 await mkdir(target,{recursive:true});
 const files=['index.html','styles.css','app.js','manifest.webmanifest','icons/icon192.png','icons/icon512.png'];
 const hash=createHash('sha256');
-for(const file of files){const from=join(root,'pwa',file);const to=join(target,file);await mkdir(dirname(to),{recursive:true});await cp(from,to);hash.update(file).update(await readFile(from));}
-const capability=await readFile(join(root,'source','capability-health.js'));
+const normalizeText=buffer=>Buffer.from(buffer.toString('utf8').replace(/\r\n?/g,'\n'),'utf8');
+for(const file of files){
+ const from=join(root,'pwa',file);const to=join(target,file);await mkdir(dirname(to),{recursive:true});
+ const source=await readFile(from);const bytes=file.endsWith('.png')?source:normalizeText(source);
+ await writeFile(to,bytes);hash.update(file).update(bytes);
+}
+const capability=normalizeText(await readFile(join(root,'source','capability-health.js')));
 await writeFile(join(target,'capability-health.js'),capability);hash.update(capability);
-const worker=await readFile(join(root,'pwa','sw.js'),'utf8');hash.update(worker);
+const worker=normalizeText(await readFile(join(root,'pwa','sw.js'))).toString('utf8');hash.update(worker);
 const revision=hash.digest('hex').slice(0,24);
 await writeFile(join(target,'sw.js'),worker.replace('__BUILD_HASH__',revision));
 const outputFiles=[...files,'capability-health.js','sw.js'];

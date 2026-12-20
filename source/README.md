@@ -35,7 +35,7 @@ Select text on a page, then click **Share selected text**. An 8192-character max
 
 ## Source and device gates
 
-Run `node --test tests/extension-v2.test.mjs` at the repository root and validate package manifests. Then independently test Chrome/Edge and Firefox on enrolled desktop hosts and Safari through the approved native Apple app. A valid package is not a hosted installation; neither a native host handshake fixture nor a local test can claim real hardware execution or canonical Veritas approval.
+Run `node --test tests/browser-pwa.test.mjs tests/native-host-config.test.mjs` at the repository root and validate both extension manifests. Run `node tests/browser-pwa.browser.cjs` for the Chromium extension fixture and unpacked MV3 worker checks, and `node tests/browser-pwa.compatibility.cjs` for Chromium, Firefox and WebKit PWA checks. These source and fixture tests do not qualify Chrome/Edge/Firefox/Safari extension installation on enrolled hosts, Android/iOS installation, real hardware execution or canonical Veritas approval.
 
 ## Browser UI and capability evidence
 

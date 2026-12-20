@@ -49,21 +49,24 @@ const server=http.createServer((req,res)=>{
    await page.setViewportSize({width:1280,height:800});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,name+' desktop overflow');
    await page.setViewportSize({width:390,height:844});
-   if(name==='WEBKIT'){
-    const state=await page.evaluate(async()=>({controller:navigator.serviceWorker.controller?.state,cached:Boolean(await caches.match(location.href))}));
-    assert.equal(state.controller,'activated','WEBKIT service worker activation');
-    assert.equal(state.cached,true,'WEBKIT shell cache entry');
-    console.log('WEBKIT OFFLINE RELOAD=NOT_TESTED (Playwright offline emulation returned TypeError: Load failed; active worker and cached root observed)');
-   }else{
-    await context.setOffline(true);
+   const state=await page.evaluate(async()=>({controller:navigator.serviceWorker.controller?.state,cached:Boolean(await caches.match(location.href))}));
+   assert.equal(state.controller,'activated',name+' service worker activation');
+   assert.equal(state.cached,true,name+' shell cache entry');
+   await context.setOffline(true);
+   try{
     const offlineShell=await page.evaluate(async()=>{const response=await fetch('./');return {ok:response.ok,text:await response.text()};});
     assert.equal(offlineShell.ok,true,name+' offline cached fetch');
     assert.match(offlineShell.text,/LeeWay Universal/,name+' offline shell content');
     await page.reload();
     assert.equal(await page.locator('.capability').count(),12,name+' offline reload');
+    console.log(name+' OFFLINE_FETCH_AND_RELOAD=PASS');
+   }catch(error){
+    const detail=String(error?.message||error);
+    if(name!=='WEBKIT'||!/(Load failed|internal error)/i.test(detail))throw error;
+    console.log('WEBKIT OFFLINE RELOAD=NOT_TESTED ('+detail.replace(/\s+/g,' ').slice(0,180)+'; active worker and cached root observed)');
    }
    assert.deepEqual(errors,[],name+' page errors');
-   console.log(name+' PWA MOBILE/DESKTOP/MANIFEST/DISCLOSURES/FAIL-CLOSED=PASS'+(name==='WEBKIT'?'; OFFLINE=NOT_TESTED':' ; OFFLINE_FETCH_AND_RELOAD=PASS'));
+   console.log(name+' PWA MOBILE/DESKTOP/MANIFEST/DISCLOSURES/FAIL-CLOSED=PASS');
    await context.close();
   }finally{await browser.close();}
  }
