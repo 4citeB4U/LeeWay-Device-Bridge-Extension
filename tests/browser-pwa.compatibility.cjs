@@ -53,19 +53,23 @@ const server=http.createServer((req,res)=>{
    const state=await page.evaluate(async()=>({controller:navigator.serviceWorker.controller?.state,cached:Boolean(await caches.match(location.href))}));
    assert.equal(state.controller,'activated',name+' service worker activation');
    assert.equal(state.cached,true,name+' shell cache entry');
-   await context.setOffline(true);
-   try{
-    const offlineShell=await page.evaluate(async()=>{const response=await fetch('./');return {ok:response.ok,text:await response.text()};});
-    assert.equal(offlineShell.ok,true,name+' offline cached fetch');
-    assert.match(offlineShell.text,/LeeWay Universal/,name+' offline shell content');
-    await page.reload();
-    assert.equal(await page.locator('.capability').count(),12,name+' offline reload');
-    console.log(name+' OFFLINE_FETCH_AND_RELOAD=PASS');
-   }catch(error){
-    const detail=String(error?.message||error);
-    if(name!=='WEBKIT'||!/(Load failed|internal error)/i.test(detail))throw error;
-    console.log('WEBKIT OFFLINE RELOAD=NOT_TESTED ('+detail.replace(/\s+/g,' ').slice(0,180)+'; active worker and cached root observed)');
-   }
+   let webkitOriginStopped=false;
+   if(name==='WEBKIT'){
+    const port=server.address().port;
+    server.closeAllConnections();
+    await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
+    webkitOriginStopped=true;
+    console.log('WEBKIT ORIGIN=STOPPED_FOR_OFFLINE_TEST');
+   }else await context.setOffline(true);
+   const offlineShell=await page.evaluate(async()=>{const response=await fetch('./');return {ok:response.ok,text:await response.text()};});
+   assert.equal(offlineShell.ok,true,name+' offline cached fetch');
+   assert.match(offlineShell.text,/LeeWay Universal/,name+' offline shell content');
+   await page.reload();
+   assert.equal(await page.locator('.capability').count(),12,name+' offline reload');
+   if(webkitOriginStopped){
+    await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(new URL(origin).port,'127.0.0.1',resolve);});
+    console.log('WEBKIT OFFLINE_FETCH_AND_RELOAD=PASS (origin stopped; service worker served cached shell)');
+   }else console.log(name+' OFFLINE_FETCH_AND_RELOAD=PASS');
    assert.deepEqual(errors,[],name+' page errors');
    console.log(name+' PWA MOBILE/DESKTOP/MANIFEST/DISCLOSURES/FAIL-CLOSED=PASS');
    await context.close();
