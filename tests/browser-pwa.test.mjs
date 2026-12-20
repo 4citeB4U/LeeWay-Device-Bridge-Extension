@@ -22,21 +22,36 @@ const health=require('../source/capability-health.js');
 const mock={navigator:{gpu:{},clipboard:{},mediaDevices:{getUserMedia(){throw Error('MUST_NOT_CALL')}}},crypto:{subtle:{}}};
 const row=(rows,id)=>rows.find(r=>r.id===id);
 test('exactly twelve independent domains with no false green',()=>{
- const rows=health.inspect(mock);
+ const rows=health.inspect(mock,{now:2000});
  assert.equal(rows.length,12);assert.equal(new Set(rows.map(r=>r.id)).size,12);
- assert.equal(row(rows,'compute').state,'attention');assert.equal(row(rows,'skills').state,'unknown');
+ assert.equal(row(rows,'compute').state,'available');assert.equal(row(rows,'skills').state,'not_configured');
+ assert.equal(row(rows,'compute').status,'Available, not verified');
  assert.ok(rows.every(r=>r.state!=='operational'));
 });
 test('authorized, exercised local action is required for green',()=>{
- const evidence={operations:{authorized:true,tested:true}};
- for(const session of [null,{connected:true,verified:false,approvalActive:true},{connected:true,verified:true,approvalActive:false}])assert.equal(row(health.inspect(mock,{extension:true,session,evidence}),'operations').state,'attention');
+ const evidence={operations:{configured:true,available:true,authorized:true,tested:true,testedAt:1500,maxAgeMs:1000,source:'test-fixture'}};
+ for(const session of [null,{connected:true,verified:false,approvalActive:true},{connected:true,verified:true,approvalActive:false}])assert.equal(row(health.inspect(mock,{extension:true,session,evidence,now:1800}),'operations').state,'available');
  const session={connected:true,verified:true,approvalActive:true};
- assert.equal(row(health.inspect(mock,{extension:true,session,evidence}),'operations').state,'operational');
- assert.equal(row(health.inspect(mock,{extension:true,session,evidence:{operations:{authorized:true,tested:false}}}),'operations').state,'attention');
+ const verified=row(health.inspect(mock,{extension:true,session,evidence,now:1800}),'operations');
+ assert.equal(verified.state,'operational');assert.equal(verified.status,'Available and verified');assert.match(verified.detail,/Source: test-fixture/);
+ assert.equal(row(health.inspect(mock,{extension:true,session,evidence:{operations:{available:true,authorized:true,tested:false}},now:1800}),'operations').state,'not_tested');
+});
+test('health indicators distinguish configuration, denial, availability, degradation, freshness and test state',()=>{
+ const env={};const now=100000;
+ const rows=health.inspect(env,{now,evidence:{
+  intelligence:{configured:false},operations:{available:false},compute:{authorized:false},vision:{degraded:true},voice:{available:true,tested:true,testedAt:now-2000,maxAgeMs:1000},rtc:{available:true,tested:false}
+ }});
+ assert.equal(row(rows,'intelligence').state,'not_configured');
+ assert.equal(row(rows,'operations').state,'unavailable');
+ assert.equal(row(rows,'compute').state,'unauthorized');
+ assert.equal(row(rows,'vision').state,'degraded');
+ assert.equal(row(rows,'voice').state,'stale');
+ assert.equal(row(rows,'rtc').state,'not_tested');
+ assert.equal(row(rows,'skills').state,'not_configured');
 });
 test('feature getter denied is not an exception or permission request',()=>{
  const env={navigator:{get usb(){throw Error('denied')}}};
- assert.equal(row(health.inspect(env),'hardware').state,'unknown');
+ assert.equal(row(health.inspect(env),'hardware').state,'unavailable');
 });
 test('browser detection identifies current hints only',()=>{
  assert.deepEqual(health.detectBrowser({navigator:{userAgent:'Mozilla Android SamsungBrowser/27 Chrome/120'},isSecureContext:true}),{brand:'Samsung Internet',mobile:true,secure:true});

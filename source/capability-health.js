@@ -28,16 +28,39 @@ LICENSE = Existing repository terms unchanged.
     ['lifecycle','Lifecycle','⟳','Service worker and installation lifecycle',['navigator.serviceWorker','BeforeInstallPromptEvent']]
   ];
   const read = (env, path) => { try { return path.split('.').reduce((v, k) => v?.[k], env) != null; } catch { return false; } };
-  function inspect(env, {extension = false, session = null, evidence = {}} = {}) {
+  const statusLabels=Object.freeze({operational:'Available and verified',available:'Available, not verified',unauthorized:'Unauthorized',unavailable:'Unavailable',degraded:'Degraded',not_configured:'Not configured',not_tested:'Not tested',stale:'Stale evidence'});
+  function inspect(env, {extension = false, session = null, evidence = {}, now = Date.now()} = {}) {
     return domains.map(([id,label,icon,purpose,paths]) => {
       const exposed = paths.filter(path => read(env,path));
       if (id === 'operations' && extension) exposed.push('Extension action adapter');
-      if (id === 'skills') return {id,label,icon,purpose,exposed,state:'unknown',detail:'Hosted capability not assessed'};
       const proof = evidence[id];
-      const qualified = Boolean(exposed.length && session?.connected === true && session?.verified === true &&
-        session?.approvalActive === true && proof?.authorized === true && proof?.tested === true);
-      return {id,label,icon,purpose,exposed,state: qualified ? 'operational' : exposed.length ? 'attention' : 'unknown',
-        detail: qualified ? 'Authorized local operation observed; not a Veritas verdict' : exposed.length ? 'API exposed; authorization and execution not fully verified' : 'Not exposed or not assessed in this browser context'};
+      let state;
+      if(proof?.configured===false||id==='skills'&&!proof)state='not_configured';
+      else if(proof?.authorized===false)state='unauthorized';
+      else if(proof?.available===false)state='unavailable';
+      else if(proof?.degraded===true)state='degraded';
+      else if(proof?.testedAt!=null&&proof?.maxAgeMs!=null&&Number.isFinite(Number(proof.maxAgeMs))){
+        const at=typeof proof.testedAt==='number'?proof.testedAt:Date.parse(proof.testedAt);
+        if(!Number.isFinite(at)||now-at>Number(proof.maxAgeMs)||at>now+60000)state='stale';
+      }
+      if(!state&&proof?.available===true&&proof?.authorized===true&&proof?.tested===true&&
+        session?.connected===true&&session?.verified===true&&session?.approvalActive===true)state='operational';
+      if(!state&&proof?.tested===false)state='not_tested';
+      if(!state&&proof?.available===true)state='available';
+      if(!state)state=exposed.length?'available':'unavailable';
+      let detail={
+        operational:'Authorized capability tested successfully; this is not a Veritas verdict',
+        available:exposed.length?'API exposed; authorized operation is not verified':'Service reports available; operation is not verified',
+        unauthorized:'Capability evidence reports authorization denied',
+        unavailable:proof?.available===false?'Capability evidence reports unavailable':'No supported API detected in this browser context',
+        degraded:'Capability evidence reports degraded service',
+        not_configured:'Authorized integration is not configured',
+        not_tested:exposed.length?'API exposed; operation has not been tested':'Capability has not been tested',
+        stale:'Capability evidence has expired or has an invalid timestamp'
+      }[state];
+      if(proof?.source)detail+=' · Source: '+String(proof.source).slice(0,128);
+      if(proof?.testedAt!=null){const at=typeof proof.testedAt==='number'?proof.testedAt:Date.parse(proof.testedAt);if(Number.isFinite(at))detail+=' · Evidence time: '+new Date(at).toISOString();}
+      return {id,label,icon,purpose,exposed,state,status:statusLabels[state],detail};
     });
   }
   function detectBrowser(env) {
@@ -56,7 +79,7 @@ LICENSE = Existing repository terms unchanged.
     container.replaceChildren();
     for (const row of rows) {
       const tile=d.createElement('details');tile.className='capability';tile.dataset.domain=row.id;tile.open=open.has(row.id);
-      const summary=d.createElement('summary');summary.setAttribute('aria-label',row.label+': '+row.detail);
+      const summary=d.createElement('summary');summary.setAttribute('aria-label',row.label+': '+row.status+'. '+row.detail);
       const icon=d.createElement('span');icon.className='cap-icon';icon.textContent=row.icon;icon.setAttribute('aria-hidden','true');
       const label=d.createElement('span');label.className='cap-label';label.textContent=row.label;
       const dot=d.createElement('span');dot.className='dot '+row.state;dot.setAttribute('aria-hidden','true');
@@ -64,7 +87,7 @@ LICENSE = Existing repository terms unchanged.
       summary.append(icon,dot,label);tile.append(summary,detail);container.append(tile);
       if (focused===row.id) summary.focus();
     }
-    onSummary?.({available:rows.filter(r=>r.exposed.length).length,attention:rows.filter(r=>r.state==='attention').length});
+    onSummary?.({available:rows.filter(r=>r.state==='available'||r.state==='operational').length,attention:rows.filter(r=>r.state!=='available'&&r.state!=='operational').length});
   }
   const contract=Object.freeze({inspect,detectBrowser,render});
   scope.LeewayCapabilityHealth=contract;
