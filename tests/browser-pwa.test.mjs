@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -55,8 +55,15 @@ test('all legacy browser actions still wired in the panel',async()=>{
 });
 test('PWA build includes scope, manifest, valid PNG dimensions and revisioned cache',async()=>{
  const target=await mkdtemp(join(tmpdir(),'leeway-pwa-'));
+ const repeat=await mkdtemp(join(tmpdir(),'leeway-pwa-repeat-'));
  try{
-  execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/build-pwa.mjs',import.meta.url)),target]);
+  const build=fileURLToPath(new URL('../scripts/build-pwa.mjs',import.meta.url));
+  const verify=fileURLToPath(new URL('../scripts/verify-pwa-build.mjs',import.meta.url));
+  execFileSync(process.execPath,[build,target]);
+  execFileSync(process.execPath,[verify,target]);
+  execFileSync(process.execPath,[build,repeat]);
+  execFileSync(process.execPath,[verify,repeat]);
+  assert.deepEqual(await readFile(join(target,'integrity.sha256.json')),await readFile(join(repeat,'integrity.sha256.json')));
   const manifest=JSON.parse(await readFile(join(target,'manifest.webmanifest')));
   for(const key of ['id','start_url','scope'])assert.equal(manifest[key],'./');
   assert.equal(manifest.display,'standalone');
@@ -64,6 +71,16 @@ test('PWA build includes scope, manifest, valid PNG dimensions and revisioned ca
   const sw=await readFile(join(target,'sw.js'),'utf8');
   assert.ok(!sw.includes('__BUILD_HASH__'));assert.match(sw,/credentials:'omit'/);assert.match(sw,/permitted\.has\(event\.request\.url\)/);
   assert.deepEqual(await readFile(join(target,'capability-health.js')),await readFile(new URL('../source/capability-health.js',import.meta.url)));
+ }finally{await rm(target,{recursive:true,force:true});await rm(repeat,{recursive:true,force:true});}
+});
+test('PWA artifact integrity rejects a changed built asset',async()=>{
+ const target=await mkdtemp(join(tmpdir(),'leeway-pwa-tamper-'));
+ try{
+  const build=fileURLToPath(new URL('../scripts/build-pwa.mjs',import.meta.url));
+  const verify=fileURLToPath(new URL('../scripts/verify-pwa-build.mjs',import.meta.url));
+  execFileSync(process.execPath,[build,target]);
+  await writeFile(join(target,'app.js'),'tampered');
+  assert.throws(()=>execFileSync(process.execPath,[verify,target],{stdio:'pipe'}));
  }finally{await rm(target,{recursive:true,force:true});}
 });
 test('PWA build refuses source-tree output on every path separator',async()=>{

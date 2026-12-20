@@ -60,6 +60,8 @@ jobs:
           if-no-files-found: ignore
       - name: Build candidate
         run: node scripts/build-pwa.mjs build/pwa
+      - name: Verify candidate artifact integrity
+        run: node scripts/verify-pwa-build.mjs build/pwa
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:

@@ -29,4 +29,8 @@ await writeFile(join(target,'capability-health.js'),capability);hash.update(capa
 const worker=await readFile(join(root,'pwa','sw.js'),'utf8');hash.update(worker);
 const revision=hash.digest('hex').slice(0,24);
 await writeFile(join(target,'sw.js'),worker.replace('__BUILD_HASH__',revision));
+const outputFiles=[...files,'capability-health.js','sw.js'];
+const integrity={schema:'leeway.browser-pwa-integrity.v1',algorithm:'sha256',cacheRevision:revision,files:{}};
+for(const file of outputFiles)integrity.files[file]=createHash('sha256').update(await readFile(join(target,file))).digest('hex');
+await writeFile(join(target,'integrity.sha256.json'),JSON.stringify(integrity,null,2)+'\n');
 console.log('PWA_BUILD='+target+' CACHE_REVISION='+revision);
