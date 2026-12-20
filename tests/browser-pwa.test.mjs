@@ -12,6 +12,7 @@ HOW = Node built-in tests and isolated deterministic build execution.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -55,7 +56,7 @@ test('all legacy browser actions still wired in the panel',async()=>{
 test('PWA build includes scope, manifest, valid PNG dimensions and revisioned cache',async()=>{
  const target=await mkdtemp(join(tmpdir(),'leeway-pwa-'));
  try{
-  execFileSync(process.execPath,[new URL('../scripts/build-pwa.mjs',import.meta.url).pathname,target]);
+  execFileSync(process.execPath,[fileURLToPath(new URL('../scripts/build-pwa.mjs',import.meta.url)),target]);
   const manifest=JSON.parse(await readFile(join(target,'manifest.webmanifest')));
   for(const key of ['id','start_url','scope'])assert.equal(manifest[key],'./');
   assert.equal(manifest.display,'standalone');
